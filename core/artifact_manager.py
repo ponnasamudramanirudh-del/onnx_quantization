@@ -40,24 +40,21 @@ def save_upload(self, filename: str, data: bytes) -> Path:
     validate_size(len(data), self.s.max_model_bytes, "Uploaded model")
 
     dest = ensure_within(
-        self.s.uploads_dir,
-        self.s.uploads_dir / f"{sha256_bytes(data)[:10]}_{name}"
-    )
+    self.s.uploads_dir,
+    self.s.uploads_dir / f"{sha256_bytes(data)[:10]}_{name}"
+)
 
-    # Ensure destination directory exists
-    dest.parent.mkdir(parents=True, exist_ok=True)
+dest.parent.mkdir(parents=True, exist_ok=True)
 
-    if not dest.exists():
-        tmp = dest.with_name(dest.name + ".part")
+if not dest.exists():
+    tmp = dest.with_name(dest.name + ".part")
+    try:
+        tmp.write_bytes(data)
+        tmp.replace(dest)
+    finally:
+        tmp.unlink(missing_ok=True)
 
-        try:
-            tmp.write_bytes(data)
-            tmp.replace(dest)
-        finally:
-            tmp.unlink(missing_ok=True)
-
-    return dest
-
+return dest
     def copy_into_library(self, src: Path, sha256: str) -> Path:
         dest_dir = ensure_within(self.s.models_dir, self.s.models_dir / sha256[:12])
         dest_dir.mkdir(parents=True, exist_ok=True)
