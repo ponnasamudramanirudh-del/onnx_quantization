@@ -32,29 +32,34 @@ class ArtifactManager:
 
     # --------------------------------------------------------------------- writes ----
     
-def save_upload(self, filename: str, data: bytes) -> Path:
-    """Store uploaded bytes under uploads/ safely."""
+    # --------------------------------------------------------------------- writes ----
 
-    name = safe_filename(filename, default="model.onnx")
-    validate_extension(name, ALLOWED_MODEL_EXTENSIONS)
-    validate_size(len(data), self.s.max_model_bytes, "Uploaded model")
+    def save_upload(self, filename: str, data: bytes) -> Path:
+        """Store uploaded bytes under uploads/ safely."""
 
-    dest = ensure_within(
-    self.s.uploads_dir,
-    self.s.uploads_dir / f"{sha256_bytes(data)[:10]}_{name}"
-)
+        name = safe_filename(filename, default="model.onnx")
+        validate_extension(name, ALLOWED_MODEL_EXTENSIONS)
+        validate_size(len(data), self.s.max_model_bytes, "Uploaded model")
 
-dest.parent.mkdir(parents=True, exist_ok=True)
+        dest = ensure_within(
+            self.s.uploads_dir,
+            self.s.uploads_dir / f"{sha256_bytes(data)[:10]}_{name}"
+        )
 
-if not dest.exists():
-    tmp = dest.with_name(dest.name + ".part")
-    try:
-        tmp.write_bytes(data)
-        tmp.replace(dest)
-    finally:
-        tmp.unlink(missing_ok=True)
+        # Ensure the upload directory exists
+        dest.parent.mkdir(parents=True, exist_ok=True)
 
-return dest
+        if not dest.exists():
+            tmp = dest.with_name(dest.name + ".part")
+
+            try:
+                tmp.write_bytes(data)
+                tmp.replace(dest)
+            finally:
+                tmp.unlink(missing_ok=True)
+
+        return dest
+
     def copy_into_library(self, src: Path, sha256: str) -> Path:
         dest_dir = ensure_within(self.s.models_dir, self.s.models_dir / sha256[:12])
         dest_dir.mkdir(parents=True, exist_ok=True)
